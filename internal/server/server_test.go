@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -125,12 +126,16 @@ func (fakeGeo) Reverse(_ context.Context, lat, lon float64) (geocode.Place, erro
 	return geocode.Place{Name: "here", Lat: lat, Lon: lon}, nil
 }
 
-func (fakeGeo) Tile(_ context.Context, z, x, y int) ([]byte, error) {
+func (fakeGeo) Tile(_ context.Context, z, x, y int, v int64) ([]byte, error) {
 	if z > 18 {
 		return nil, geocode.ErrBadTile
 	}
-	return []byte("png"), nil
+	return []byte(fmt.Sprintf("png v%d", v)), nil
 }
+
+func (fakeGeo) MapVersion(time.Time) int64 { return 42 }
+
+func (fakeGeo) TileMaxAge() time.Duration { return 7 * 24 * time.Hour }
 
 func (fakeGeo) Suggest(_ context.Context, q string, bias *geocode.LatLon, country string) ([]geocode.Place, error) {
 	name := q
@@ -249,9 +254,16 @@ func TestReverseEndpoint(t *testing.T) {
 
 func TestTileEndpoint(t *testing.T) {
 	h := New(&fakeSource{}, fakeGeo{}, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{})
-	rec := do(t, h, "/api/tiles/5/24/14.png")
-	if rec.Code != http.StatusOK || rec.Body.String() != "png" || rec.Header().Get("Content-Type") != "image/png" {
+	rec := do(t, h, "/api/tiles/5/24/14.png?v=41")
+	if rec.Code != http.StatusOK || rec.Body.String() != "png v41" || rec.Header().Get("Content-Type") != "image/png" {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=604800, s-maxage=604800, immutable" {
+		t.Errorf("Cache-Control = %q", cc)
+	}
+	// Without v (an old page), the current version.
+	if rec := do(t, h, "/api/tiles/5/24/14.png"); rec.Body.String() != "png v42" {
+		t.Errorf("no v: %s", rec.Body)
 	}
 	for _, path := range []string{"/api/tiles/19/0/0", "/api/tiles/a/0/0"} {
 		if rec := do(t, h, path); rec.Code != http.StatusBadRequest {

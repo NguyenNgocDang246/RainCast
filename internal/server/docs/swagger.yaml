@@ -953,6 +953,11 @@ paths:
         name: "y"
         required: true
         type: string
+      - description: 'Map version: Unix time / map epoch (7 days); the current one
+          when absent'
+        in: query
+        name: v
+        type: integer
       produces:
       - image/png
       responses:

@@ -195,7 +195,7 @@ func TestErrorHidesKey(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	c.TileURL = "http://127.0.0.1:1"
-	_, err = c.Tile(context.Background(), 1, 0, 0)
+	_, err = c.Tile(context.Background(), 1, 0, 0, 0)
 	if err == nil || strings.Contains(err.Error(), "secret-key") {
 		t.Fatalf("tile err = %v", err)
 	}
