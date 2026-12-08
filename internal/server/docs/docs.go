@@ -530,6 +530,12 @@ const docTemplate = `{
                         "name": "y",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Map version: Unix time / map epoch (7 days); the current one when absent",
+                        "name": "v",
+                        "in": "query"
                     }
                 ],
                 "responses": {

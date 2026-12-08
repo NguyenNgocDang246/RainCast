@@ -19,8 +19,16 @@ const HOME: [number, number] = [10.78, 106.7];
 const HOME_ZOOM = 10;
 const PLACE_ZOOM = 14;
 const MAX_ZOOM = 18; // geocode.MaxTileZoom
-/** Browsers keep tiles for 30 days: change this when the server's -map-style changes. */
+/** Browsers keep tiles for a whole map version: change this when the server's -map-style changes. */
 const TILE_STYLE = "osm-liberty";
+/**
+ * How long one map version lasts; must match the server's -map-epoch
+ * (geocode.DefaultTileEpoch). Tiles of one version are cached and replaced
+ * together, so neighbouring tiles never come from different renders whose
+ * labels break at the tile edges.
+ */
+const MAP_EPOCH_MS = 7 * 24 * 3600 * 1000;
+const mapVersion = () => Math.floor(Date.now() / MAP_EPOCH_MS);
 
 const ATTRIBUTION =
   'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">Geoapify</a> · ' +
@@ -146,7 +154,7 @@ export function LocationMap({ place, onPick }: Props) {
       // Zoom sits bottom-right: the search box covers the top-left corner.
       m = L.map(el.current, { center: HOME, zoom: HOME_ZOOM, maxZoom: MAX_ZOOM, zoomControl: false });
       L.control.zoom({ position: "bottomright" }).addTo(m);
-      L.tileLayer(`${API_BASE}/api/tiles/{z}/{x}/{y}.png?style=${TILE_STYLE}`, {
+      L.tileLayer(`${API_BASE}/api/tiles/{z}/{x}/{y}.png?style=${TILE_STYLE}&v=${mapVersion()}`, {
         maxZoom: MAX_ZOOM,
         attribution: ATTRIBUTION,
       }).addTo(m);

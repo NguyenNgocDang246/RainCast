@@ -65,7 +65,7 @@ func main() {
 	geoUA := flag.String("geocode-ua", "raincast/1.0", "User-Agent sent to Geoapify and when expanding short map links")
 	mapStyle := flag.String("map-style", "osm-liberty", "Geoapify map tile style (see https://apidocs.geoapify.com/docs/maps/map-tiles/)")
 	mapCache := flag.String("map-cache", "data/maptiles", "map tile cache directory (empty to disable)")
-	mapCacheAge := flag.Duration("map-cache-age", 15*24*time.Hour, "how long cached map tiles are kept (0 keeps them forever)")
+	mapEpoch := flag.Duration("map-epoch", geocode.DefaultTileEpoch, "how long one map version lasts: its tiles are cached together and replaced together; must match the web app's MAP_EPOCH_MS (0 keeps one version forever)")
 	mapCacheMB := flag.Int64("map-cache-mb", 1024, "size cap of the map tile cache in MB; the oldest tiles go first (0 for no cap)")
 	geoCountries := flag.String("geocode-countries", "vn", "comma-separated country codes ranked first in address search when the user's country is unknown")
 	geoipDB := flag.String("geoip-db", "geoip/country.mmdb", "IP-to-country database (MaxMind format, e.g. DB-IP Lite) naming the user's country, ranked first in address search (missing: -geocode-countries is used)")
@@ -113,7 +113,7 @@ func main() {
 
 	geo := geocode.New(os.Getenv("GEOAPIFY_KEY"), *geoUA, *geoCountries)
 	geo.Bias = &geocode.LatLon{Lat: cfg.Stations[0].Lat, Lon: cfg.Stations[0].Lon}
-	geo.TileStyle, geo.TileDir, geo.TileAge = *mapStyle, *mapCache, *mapCacheAge
+	geo.TileStyle, geo.TileDir, geo.TileEpoch = *mapStyle, *mapCache, *mapEpoch
 	geo.TileMaxBytes = *mapCacheMB << 20
 	geo.Log = log
 	if geo.Key == "" {

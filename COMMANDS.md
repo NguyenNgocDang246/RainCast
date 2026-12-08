@@ -96,7 +96,7 @@ go generate ./internal/server
 | `-geoip-db` | `geoip/country.mmdb` | CSDL IP → quốc gia (định dạng MaxMind, ví dụ DB-IP Lite); thiếu thì dùng `-geocode-countries` |
 | `-map-style` | `osm-liberty` | Kiểu bản đồ Geoapify |
 | `-map-cache` | `data/maptiles` | Thư mục cache tile bản đồ (rỗng để tắt) |
-| `-map-cache-age` | 360h (15 ngày) | Thời gian giữ tile bản đồ (0 = giữ mãi) |
+| `-map-epoch` | 168h (7 ngày) | Thời gian một phiên bản bản đồ: tile được cache và thay mới cùng lúc theo phiên bản, phải khớp `MAP_EPOCH_MS` ở web (0 = một phiên bản mãi mãi) |
 | `-map-cache-mb` | 1024 | Dung lượng tối đa cache bản đồ, xoá tile cũ nhất trước (0 = không giới hạn) |
 
 ## collect

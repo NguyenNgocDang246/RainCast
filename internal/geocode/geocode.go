@@ -53,13 +53,14 @@ type Client struct {
 	ShortLinkHosts map[string]bool
 
 	// Map tiles: Geoapify style name and where fetched tiles are kept
-	// (empty TileDir disables the disk cache), and how long a cached tile
-	// is used before it is fetched again (0 keeps tiles forever).
-	// TileMaxBytes caps the cache size (0 for no cap).
+	// (empty TileDir disables the disk cache). TileEpoch is how long one
+	// map version lasts (see Tile; 0 keeps one version forever); the web
+	// app's MAP_EPOCH_MS must match it. TileMaxBytes caps the cache size
+	// (0 for no cap).
 	TileURL      string
 	TileStyle    string
 	TileDir      string
-	TileAge      time.Duration
+	TileEpoch    time.Duration
 	TileMaxBytes int64
 
 	rate  limiter
@@ -97,7 +98,7 @@ func New(key, userAgent, countries string) *Client {
 
 		TileURL:      DefaultTileURL,
 		TileStyle:    "osm-liberty",
-		TileAge:      15 * 24 * time.Hour,
+		TileEpoch:    DefaultTileEpoch,
 		TileMaxBytes: 1 << 30,
 	}
 }

@@ -52,7 +52,12 @@ type Geocoder interface {
 	Resolve(ctx context.Context, input, country string) ([]geocode.Place, error)
 	Suggest(ctx context.Context, q string, bias *geocode.LatLon, country string) ([]geocode.Place, error)
 	Reverse(ctx context.Context, lat, lon float64) (geocode.Place, error)
-	Tile(ctx context.Context, z, x, y int) ([]byte, error)
+	// Tile serves tile z/x/y of map version v (MapVersion), which callers
+	// put in the tile URL so caches keep one version's tiles together.
+	Tile(ctx context.Context, z, x, y int, v int64) ([]byte, error)
+	MapVersion(now time.Time) int64
+	// TileMaxAge is how long a tile of one version may be cached.
+	TileMaxAge() time.Duration
 	Stats() geocode.Stats
 }
 
@@ -315,6 +320,7 @@ func (s *Server) reverse(c *gin.Context) {
 //	@Param		z	path		int		true	"Zoom"
 //	@Param		x	path		int		true	"Tile column"
 //	@Param		y	path		string	true	"Tile row, optionally with .png"
+//	@Param		v	query		int		false	"Map version: Unix time / map epoch (7 days); the current one when absent"
 //	@Success	200	{file}		binary
 //	@Failure	400	{object}	errorResponse
 //	@Failure	502	{object}	errorResponse
@@ -328,8 +334,12 @@ func (s *Server) tile(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "bad tile")
 		return
 	}
+	v, err := strconv.ParseInt(c.Query("v"), 10, 64)
+	if err != nil {
+		v = s.geo.MapVersion(time.Now())
+	}
 	ctx := c.Request.Context()
-	b, err := s.geo.Tile(ctx, z, x, y)
+	b, err := s.geo.Tile(ctx, z, x, y, v)
 	switch {
 	case errors.Is(err, geocode.ErrBadTile):
 		writeError(c, http.StatusBadRequest, "bad tile")
@@ -342,8 +352,10 @@ func (s *Server) tile(c *gin.Context) {
 		}
 		writeError(c, http.StatusBadGateway, "map tile unavailable")
 	default:
-		// s-maxage lets a CDN (Vercel's) keep tiles for every visitor.
-		c.Header("Cache-Control", "public, max-age=2592000, s-maxage=2592000")
+		// s-maxage lets a CDN (Vercel's) keep tiles for every visitor. A
+		// URL names one map version, whose tiles never change.
+		age := int(s.geo.TileMaxAge() / time.Second)
+		c.Header("Cache-Control", fmt.Sprintf("public, max-age=%d, s-maxage=%d, immutable", age, age))
 		c.Data(http.StatusOK, "image/png", b)
 	}
 }

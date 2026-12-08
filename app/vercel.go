@@ -59,7 +59,7 @@ func (s *serverless) setup() {
 	s.geo.Bias = &geocode.LatLon{Lat: cfg.Stations[0].Lat, Lon: cfg.Stations[0].Lon}
 	// Vercel's CDN keeps map tiles (s-maxage); /tmp only helps a warm
 	// instance and is small.
-	s.geo.TileStyle, s.geo.TileDir, s.geo.TileAge = "osm-liberty", "/tmp/maptiles", 15*24*time.Hour
+	s.geo.TileStyle, s.geo.TileDir = "osm-liberty", "/tmp/maptiles"
 	s.geo.TileMaxBytes = 200 << 20
 	s.geo.Log = log
 
